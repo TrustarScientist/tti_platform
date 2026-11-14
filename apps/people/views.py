@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
 from django.views.generic import CreateView, FormView
@@ -20,7 +20,8 @@ from .models import (Assessment, Attempt, Cohort, Enrollment, SchoolInvoice, Stu
 from .services import (advance_if_lesson_complete, attendance_summary, build_roster_plan,
                        can_act_for_student, can_manage_student, consistency_score,
                        enroll_in_school_cohort, open_cohorts_for, parse_roster, price_for,
-                       recompute_trs_score, region_for, school_cohorts_for, seats_left, tracks_for)
+                       recompute_trs_score, region_for, school_cohorts_for, seats_left, tracks_for, 
+                       can_manage_wards)
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ logger = logging.getLogger(__name__)
 class GuardianRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Only parents and school partners manage Student records."""
     def test_func(self):
-        return self.request.user.role in (TUser.Role.PARENT, TUser.Role.SCHOOL_PARTNER)
+        return can_manage_wards(self.request.user)
 
 
 
@@ -43,9 +44,9 @@ class StudentCreateView(GuardianRequiredMixin, CreateView):
     def form_valid(self, form):
         response = super().form_valid(form)
         relationship = (
-            StudentGuardian.Relationship.PARENT
-            if self.request.user.role == TUser.Role.PARENT
-            else StudentGuardian.Relationship.SCHOOL_PARTNER
+            StudentGuardian.Relationship.SCHOOL_PARTNER 
+            if self.request.user.role == TUser.Role.SCHOOL_PARTNER 
+            else StudentGuardian.Relationship.PARENT
         )
         StudentGuardian.objects.create(
             student=self.object,
@@ -338,7 +339,7 @@ class ResumeEnrollmentView(LoginRequiredMixin, View):
 
 class ParentRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
-        return self.request.user.role == TUser.Role.PARENT
+        return can_manage_wards(self.request.user)
 
 
 class GenerateGuardianInviteView(GuardianRequiredMixin, View):
@@ -349,6 +350,16 @@ class GenerateGuardianInviteView(GuardianRequiredMixin, View):
         student.generate_guardian_invite_code()
         messages.success(request, f"Parent invite code created for {student.first_name}.")
         return redirect('dashboard')
+
+
+class MyChildrenView(GuardianRequiredMixin, View):
+    """The children list for people whose main role isn't parent (admins, instructors)."""
+    def get(self, request):
+        wards = request.user.wards.select_related('student').order_by('student__first_name', 'student__last_name')
+        return render(request, 'people/my_children.html', {
+            'wards': wards, 'signup_url': request.build_absolute_uri(reverse('signup')),
+        })
+
 
 
 class LinkChildView(ParentRequiredMixin, FormView):

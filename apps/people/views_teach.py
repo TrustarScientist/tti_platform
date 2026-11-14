@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views import View
 
 from apps.accounts.models import TUser
-from .models import Attempt, AttendanceRecord, ClassSession, Cohort, Enrollment
+from .models import Attempt, AttendanceRecord, ClassSession, Cohort, Enrollment, StudentGuardian
 from .services import can_teach_cohort, teachable_cohorts, cohort_roster, verify_attempt, reject_attempt, teachable_one_on_one
 
 
@@ -68,6 +68,8 @@ class ReviewAttemptView(TeacherRequiredMixin, View):
         cohort = attempt.enrollment.cohort
         if cohort is None or not can_teach_cohort(request.user, cohort):
             return HttpResponseForbidden("You can't review this submission.")
+        if StudentGuardian.objects.filter(student=attempt.enrollment.student, guardian=request.user).exists():
+            return HttpResponseForbidden("You can't review work from a student you are a guardian of.")
         if attempt.status != Attempt.Status.NEEDS_REVIEW:
             messages.info(request, "That submission was already reviewed.")
             return redirect('teach-cohort', pk=cohort.pk)

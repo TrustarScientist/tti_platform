@@ -2,6 +2,7 @@
 from django.urls import path
 from . import views_teach as v
 from . import views_reports as r
+from . import views_rate as rate
 
 urlpatterns = [
     path('', v.TeachHomeView.as_view(), name='teach-home'),
@@ -16,4 +17,7 @@ urlpatterns = [
     path('cohorts/<int:pk>/reports/publish-all/', r.PublishAllReportsView.as_view(), name='teach-reports-publish-all'),
     path('reports/<int:report_id>/save/', r.ReportEditView.as_view(), name='teach-report-save'),
     path('one-on-one/<int:enrollment_id>/', r.OneOnOneView.as_view(), name='teach-enrollment'),
+    #
+    path('cohorts/<int:pk>/rate/', rate.CohortRateView.as_view(), name='teach-rate-cohort'),
+    path('one-on-one/<int:enrollment_id>/rate/', rate.OneOnOneRateView.as_view(), name='teach-rate-enrollment'),
 ]

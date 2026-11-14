@@ -16,7 +16,8 @@ from .payments import PaystackError, new_reference, settle_payment, verify_trans
 from .services import price_for
 
 
-# 
+
+
 @admin.register(ProgressReport)
 class ProgressReportAdmin(admin.ModelAdmin):
     list_display = ('student', 'enrollment', 'period_start', 'status', 'published_at')

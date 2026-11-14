@@ -29,4 +29,6 @@ urlpatterns = [
     path('<int:pk>/reports/', r.ReportListView.as_view(), name='student-reports'),
     path('reports/<int:report_id>/', r.ReportDetailView.as_view(), name='report-detail'),
     path('reports/<int:report_id>/share/', r.ReportShareView.as_view(), name='report-share'),
+    # 
+    path('mine/', views.MyChildrenView.as_view(), name='my-children'),
 ]

@@ -10,7 +10,10 @@
                 <img src="{% static 'img/tti-logo.png' %}" alt="" class="w-9 h-9 rounded-full object-cover" />
                 <span class="font-syne font-bold text-lg text-navy">Trustar<span class="text-baby">.</span></span>
             </a>
-
+            <div class="flex items-center gap-4 text-sm">
+                {% if user.role == 'ADMIN' or user.role == 'INSTRUCTOR' or user.is_staff %}<a href="{% url 'teach-home' %}" class="text-navy/70 hover:text-navy">Teaching</a>{% endif %}
+                {% if user.role == 'ADMIN' or user.role == 'INSTRUCTOR' %}<a href="{% url 'my-children' %}" class="text-navy/70 hover:text-navy">My children</a>{% endif %}
+            </div>
             <div class="flex items-center gap-5">
                 <div class="hidden sm:block text-right leading-tight">
                     <div class="text-sm font-medium">{{ user.first_name|default:user.email }}</div>

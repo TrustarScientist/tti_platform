@@ -3,6 +3,7 @@ from datetime import date
 from django import forms
 from .models import Student, Track, Enrollment, Attempt
 from .services import open_cohorts_for, plans_for, region_for, tracks_for
+from django.core.files.uploadedfile import UploadedFile
 
 
 
@@ -104,6 +105,19 @@ class AttemptForm(forms.ModelForm):
         self.fields['notes'].widget.attrs['rows'] = 4
         self.fields['media'].label = "Photo, video, or screenshot"
         self.fields['media'].required = bool(assessment and assessment.media_required)
+
+    ALLOWED_TYPES = ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')
+    MAX_BYTES = 5 * 1024 * 1024
+
+    def clean_media(self):
+        f = self.cleaned_data.get('media')
+        if isinstance(f, UploadedFile):
+            if f.size > self.MAX_BYTES:
+                raise forms.ValidationError("Files must be 5 MB or smaller. Try a smaller photo.")
+            if f.content_type not in self.ALLOWED_TYPES:
+                raise forms.ValidationError("Please upload a photo (JPG, PNG or WebP) or a PDF.")
+        return f
+    
 
 
 

@@ -123,6 +123,24 @@ STORAGES = {
     },
 }
 
+B2_BUCKET_NAME = os.environ.get('B2_BUCKET_NAME', '')
+if B2_BUCKET_NAME:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": B2_BUCKET_NAME,
+            "access_key": os.environ.get('B2_KEY_ID', ''),
+            "secret_key": os.environ.get('B2_APPLICATION_KEY', ''),
+            "endpoint_url": os.environ.get('B2_ENDPOINT_URL', ''),  # e.g. https://s3.eu-central-003.backblazeb2.com
+            "region_name": os.environ.get('B2_REGION', ''),         # e.g. eu-central-003
+            "signature_version": "s3v4",
+            "querystring_auth": True,   # files stay private; links are signed
+            "querystring_expire": 600,  # a link works for 10 minutes
+            "file_overwrite": False,
+            "default_acl": None,
+        },
+    }
+
 EMAIL_ASYNC = os.environ.get('EMAIL_ASYNC', 'True') == 'True'
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 EMAIL_REPLY_TO = os.environ.get('EMAIL_REPLY_TO', '')

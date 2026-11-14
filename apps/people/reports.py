@@ -78,7 +78,9 @@ def build_snapshot(enrollment, first, last, today=None):
 
     return {'child': student.first_name, 'track': track.name, 'attendance': attendance,
             'covered': covered, 'completed': completed, 'lesson': lesson,
-            'next_lesson': next_lesson, 'skills': skills}
+            'next_lesson': next_lesson,
+            'skills': [s for s in skills if s['band']],
+            'skills_pending': sum(1 for s in skills if not s['band'])}
 
 
 def ensure_reports(enrollments, first, last):

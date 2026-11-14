@@ -19,7 +19,8 @@
     {% endif %}
     <div>
         <h3 class="font-bold">Skills so far</h3>
-        <div class="flex flex-wrap gap-2 mt-2">{% for s in snap.skills %}<span class="rounded-full border border-[#dbeafe] bg-white px-3 py-1 text-xs">{{ s.name }}: {% if s.band %}{{ s.band }}{% else %}not yet scored{% endif %}</span>{% endfor %}</div>
+        <div class="flex flex-wrap gap-2 mt-2">{% for s in snap.skills %}{% if s.band %}<span class="rounded-full border border-[#dbeafe] bg-white px-3 py-1 text-xs">{{ s.name }}: {{ s.band }}</span>{% endif %}{% endfor %}</div>
+        {% if snap.skills_pending %}<p class="text-xs text-navy/60 mt-2">More skills appear as they're assessed.</p>{% endif %}
     </div>
     {% if not public and report.trainer_note %}
     <div class="rounded-xl bg-light p-4"><h3 class="font-bold">A note from the trainer</h3><p class="mt-1 whitespace-pre-line">{{ report.trainer_note }}</p></div>

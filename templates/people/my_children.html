@@ -1,0 +1,6 @@
+<!-- templates/people/my_children.html -->
+{% extends "base_app.html" %}
+{% block title %}My children | Trustar{% endblock %}
+{% block content %}
+{% include "partials/_ward_list.html" with noun="child" plural="children" %}
+{% endblock %}

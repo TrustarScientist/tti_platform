@@ -337,6 +337,16 @@ def can_teach_enrollment(user, enrollment):
     return user.role == user.Role.INSTRUCTOR and enrollment.instructor_id == user.id
 
 
+def can_manage_wards(user):
+    """Anyone may be a parent or guardian: admins, instructors, school staff. A student only if they are an
+    independent adult learner (no guardian of their own)."""
+    if not user.is_authenticated:
+        return False
+    if user.role != user.Role.STUDENT:
+        return True
+    profile = getattr(user, 'student_profile', None)
+    return profile is not None and not profile.guardianships.exists()
+
 def can_share_report(user, student):
     """A guardian, or a student who has no guardian (an independent adult learner)."""
     if not user.is_authenticated:

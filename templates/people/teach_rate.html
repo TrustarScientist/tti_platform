@@ -1,0 +1,41 @@
+<!-- templates/people/teach_rate.html -->
+{% extends "base_app.html" %}
+{% block title %}Rate | {{ track.name }} | Trustar{% endblock %}
+{% block content %}
+<a href="{{ back_url }}" class="text-sm text-navy/60 hover:text-navy">&larr; Back</a>
+<h1 class="text-2xl font-bold mt-3">Rate the class</h1>
+<p class="text-sm text-navy/60 mt-1">Pick an activity, set a level for each child, and save. Ratings count towards their TRS.</p>
+
+<form method="get" class="flex items-end gap-2 mt-5">
+    <div class="flex-1">
+        <label for="assessment" class="block text-sm font-medium mb-1.5">Activity</label>
+        <select name="assessment" id="assessment">{% for a in assessments %}<option value="{{ a.pk }}" {% if assessment and a.pk == assessment.pk %}selected{% endif %}>{{ a.dimension.name }} · {{ a.title }}</option>{% endfor %}</select>
+    </div>
+    <button type="submit" class="rounded-full border-[1.5px] border-blue text-blue px-4 py-2.5 text-sm font-medium hover:bg-light">Show</button>
+</form>
+{% if not assessments %}<p class="text-sm text-navy/60 mt-4">No rateable activities for {{ track.name }} yet. Add one in admin (Assessments): set the track and dimension, max score 100, media off.</p>{% endif %}
+
+{% if assessment %}
+<form method="post" class="mt-6">
+    {% csrf_token %}
+    <input type="hidden" name="assessment" value="{{ assessment.pk }}">
+    <h2 class="font-bold">{{ assessment.title }} <span class="font-normal text-navy/60">· {{ assessment.dimension.name }}</span></h2>
+    <div class="mt-3 space-y-3">
+        {% for row in rows %}
+        <div class="bg-white rounded-2xl border border-[#dbeafe] p-4">
+            <p class="font-medium">{{ row.enrollment.student.first_name }} {{ row.enrollment.student.last_name }}</p>
+            {% if row.locked %}
+            <p class="text-xs text-navy/60 mt-1">This is your own child. Rate in admin.</p>
+            {% else %}
+            <div class="mt-2 grid sm:grid-cols-2 gap-2">
+                <select name="level_{{ row.enrollment.pk }}"><option value="">Not rated</option>{% for label, value in levels %}<option value="{{ value }}" {% if row.level == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+                <input type="text" name="note_{{ row.enrollment.pk }}" maxlength="500" value="{{ row.note }}" placeholder="Optional comment">
+            </div>
+            {% endif %}
+        </div>
+        {% empty %}<p class="text-sm text-navy/60">No active students to rate.</p>{% endfor %}
+    </div>
+    {% if rows %}<div class="mt-5">{% include "partials/_submit_button.html" with label="Save ratings" loading="Saving…" %}</div>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

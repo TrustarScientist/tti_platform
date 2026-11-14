@@ -12,7 +12,8 @@ from django.utils import timezone
 from apps.accounts.models import TUser
 from .billing import issue_invoice, previous_month
 from .models import (Assessment, Attempt, ClassSession, Cohort, Enrollment, Lesson,
-                     Student, StudentGuardian, Track, TRSDimension, TRSScore, Price, Payment, ClassSession, AttendanceRecord, ProgressReport)
+                     Student, StudentGuardian, Track, TRSDimension, TRSScore, Price, Payment, 
+                     ClassSession, AttendanceRecord, ProgressReport)
 from .services import consistency_score, price_for
 import hashlib
 import hmac
@@ -20,7 +21,7 @@ import json
 from unittest import mock
 
 from apps.core.models import Lead
-
+from .forms import AttemptForm
 
 
 PASSWORD = 'pw-12345-test'
@@ -634,3 +635,75 @@ class ReportTests(Base):
         snap = ProgressReport.objects.get(enrollment=e).snapshot
         self.assertEqual(snap['covered'], ['Loops'])
         self.assertEqual(snap['attendance'], {'attended': 1, 'total': 1})
+
+    def test_one_on_one_pages_render_for_admin_and_the_assigned_trainer(self):
+        kid = Student.objects.create(first_name='Solo', last_name='One')
+        e = Enrollment.objects.create(
+            student=kid, track=self.track, delivery_mode=Enrollment.DeliveryMode.ONE_ON_ONE,
+            status=ACTIVE, activated_at=timezone.now(), enrolled_by=self.parent, instructor=self.instructor)
+        url = reverse('teach-enrollment', args=[e.pk])
+        for user in (self.admin, self.instructor):
+            self.client.force_login(user)
+            self.assertContains(self.client.get(reverse('teach-home')), 'Solo One')
+            self.client.post(url, {'action': 'generate', 'period': f"{self.month:%Y-%m}"})
+            page = self.client.get(url)
+            self.assertEqual(page.status_code, 200)
+            self.assertContains(page, 'Preview what the family sees')
+
+
+
+
+class UploadTests(Base):
+    def test_only_small_photos_and_pdfs_are_accepted(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        def form(f):
+            return AttemptForm({}, {'media': f}, assessment=self.assessment)
+        self.assertTrue(form(SimpleUploadedFile('a.png', b'x' * 100, content_type='image/png')).is_valid())
+        self.assertFalse(form(SimpleUploadedFile('a.exe', b'x', content_type='application/octet-stream')).is_valid())
+        self.assertFalse(form(SimpleUploadedFile('b.png', b'x' * (5 * 1024 * 1024 + 1), content_type='image/png')).is_valid())
+
+
+
+class MultiRoleTests(Base):
+    def test_admins_and_instructors_can_also_be_parents(self):
+        for user in (self.admin, self.instructor):
+            self.client.force_login(user)
+            self.client.post(reverse('student-add'), {'first_name': f'Home{user.pk}', 'last_name': 'Child'})
+            child = Student.objects.get(first_name=f'Home{user.pk}')
+            link = StudentGuardian.objects.get(student=child, guardian=user)
+            self.assertEqual(link.relationship, StudentGuardian.Relationship.PARENT)
+            self.assertContains(self.client.get(reverse('my-children')), f'Home{user.pk}')
+
+    def test_an_instructor_cannot_review_work_from_their_own_child(self):
+        child = Student.objects.create(first_name='Mine', last_name='Own')
+        StudentGuardian.objects.create(student=child, guardian=self.instructor,
+                                       relationship=StudentGuardian.Relationship.PARENT)
+        e = Enrollment.objects.create(student=child, track=self.track, delivery_mode=COHORT,
+                                      cohort=self.public_cohort, status=ACTIVE,
+                                      activated_at=timezone.now(), enrolled_by=self.instructor)
+        attempt = Attempt.objects.create(enrollment=e, assessment=self.assessment,
+                                         status=Attempt.Status.NEEDS_REVIEW)
+        self.client.force_login(self.instructor)
+        resp = self.client.post(reverse('teach-attempt-review', args=[attempt.pk]),
+                                {'action': 'verify', 'score': '90'})
+        self.assertEqual(resp.status_code, 403)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.status, Attempt.Status.NEEDS_REVIEW)
+
+
+class RatingTests(Base):
+    def test_rating_the_class_records_verified_work_and_updates_the_trs(self):
+        e = self.child_enrollment
+        url = reverse('teach-rate-cohort', args=[self.public_cohort.pk])
+        self.client.force_login(self.instructor)
+        self.assertContains(self.client.get(url, {'assessment': self.assessment.pk}), e.student.first_name)
+        data = {'assessment': self.assessment.pk, f'level_{e.pk}': '90', f'note_{e.pk}': 'Spoke clearly'}
+        self.client.post(url, data)
+        attempt = Attempt.objects.get(enrollment=e, assessment=self.assessment)
+        self.assertEqual((attempt.status, attempt.feedback), (Attempt.Status.VERIFIED, 'Spoke clearly'))
+        score = e.student.trs_scores.get(dimension=self.assessment.dimension).score
+        self.assertGreater(float(score), 80)
+        self.client.post(url, {**data, f'level_{e.pk}': '50'})  # re-rating updates, never duplicates
+        self.assertEqual(Attempt.objects.filter(enrollment=e, assessment=self.assessment).count(), 1)
+        self.client.force_login(self.stranger_instructor)
+        self.assertEqual(self.client.get(url).status_code, 403)
