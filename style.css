@@ -1,9 +1,14 @@
-body{
-    background-color: aqua;
+.card-container {
+    width: 100%;
+    margin: 20px auto;
+    text-align: center;
 }
-.container{
-    background-color: white;
-    width: 90%;
-    margin: 0 auto;
-    padding: 20px;
+
+.card {
+    width: 250px;
+    max-width: 90%;
+    border: 1px solid black;
+    padding: 15px;
+    margin: 10px;
+    display: inline-block;
 }

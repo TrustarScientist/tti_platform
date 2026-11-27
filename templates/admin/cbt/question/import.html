@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:cbt_question_changelist' %}">Questions</a> &rsaquo; Bulk import</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+    <p>Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file with one question per row. If any row has a problem, nothing is saved, so you can fix the file and upload it again.</p>
+    <p><a href="{% url 'admin:cbt_question_template' %}">Download the template (CSV)</a>, fill it in Excel, and upload it.</p>
+    <table style="margin:12px 0">
+        <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+    </table>
+    <ul>
+        <li><strong>class_level</strong> must match the class you use in an exam (for example <em>JSS 2</em>).</li>
+        <li><strong>term</strong> is first, second or third. Leave it blank if the question can be used in any term.</li>
+        <li><strong>subject</strong> can be left blank, and then it is Coding.</li>
+        <li>Fill options A and B at least; C and D are optional. <strong>correct</strong> is A, B, C or D.</li>
+        <li>Rows that are already in the bank (same class, subject, term and question) are skipped.</li>
+    </ul>
+    <form method="post" enctype="multipart/form-data" style="margin-top:16px">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".csv,.xlsx" required>
+        <input type="submit" value="Import questions" class="default">
+    </form>
+    {% if errors %}
+    <h2 style="margin-top:24px">{{ error_total }} problem row(s) out of {{ checked }}{% if error_total > errors|length %} (showing the first {{ errors|length }}){% endif %}</h2>
+    <table>
+        <thead><tr><th>Row</th><th>Problem</th></tr></thead>
+        <tbody>{% for row, problem in errors %}<tr><td>{{ row }}</td><td>{{ problem }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

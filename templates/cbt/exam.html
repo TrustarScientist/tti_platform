@@ -1,0 +1,332 @@
+<!-- templates/cbt/exam.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1A56E8">
+<title>Trustar CBT</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F5F9FF;color:#060F2E;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px}
+.card{background:#fff;border:1px solid #dbeafe;border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(26,86,232,.06)}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:0 0 8px}
+.muted{color:rgba(6,15,46,.65);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input[type=text]{width:100%;padding:12px 14px;border:1.5px solid #bcd3f7;border-radius:10px;font-size:16px}
+input[type=text]:focus{outline:2px solid #1A56E8;border-color:#1A56E8}
+#code{letter-spacing:.2em;text-transform:uppercase;font-weight:700}
+.btn{display:inline-block;border:0;border-radius:999px;background:#1A56E8;color:#fff;font-weight:600;font-size:16px;padding:12px 22px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:#1A56E8;border:1.5px solid #1A56E8}
+.btn.full{width:100%;margin-top:18px}
+.rules{background:#EAF3FF;border-radius:12px;padding:12px 16px;margin:16px 0 0;font-size:14px}
+.rules li{margin:4px 0}
+.err{color:#b91c1c;font-size:14px;margin-top:10px;min-height:20px}
+.info{background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.hidden{display:none!important}
+#exam{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bar{position:sticky;top:0;background:#060F2E;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:5;font-size:14px}
+.bar b{font-size:18px;font-variant-numeric:tabular-nums}
+.bar.low b{color:#F5B400}
+.q{font-size:18px;font-weight:600;margin:6px 0 16px;white-space:pre-wrap}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1.5px solid #bcd3f7;border-radius:12px;padding:14px;margin:10px 0;font-size:16px;cursor:pointer}
+.opt .k{flex:0 0 28px;height:28px;border-radius:50%;background:#EAF3FF;color:#1A56E8;font-weight:700;display:flex;align-items:center;justify-content:center}
+.opt.sel{border-color:#1A56E8;background:#EAF3FF}.opt.sel .k{background:#1A56E8;color:#fff}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.grid button{width:40px;height:40px;border-radius:10px;border:1.5px solid #bcd3f7;background:#fff;font-weight:600;cursor:pointer}
+.grid button.done{background:#1A56E8;color:#fff;border-color:#1A56E8}.grid button.cur{outline:3px solid #F5B400}
+.overlay{position:fixed;inset:0;background:rgba(6,15,46,.96);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;z-index:20;text-align:center}
+.overlay .box{max-width:420px}.overlay h2{font-size:22px}
+.save{font-size:12px;color:rgba(6,15,46,.55);text-align:right;margin-top:6px;min-height:16px}
+@media print{body{display:none}}
+</style>
+</head>
+<body>
+<noscript><div class="wrap"><div class="card">This exam needs JavaScript. Please turn it on in your browser and reload.</div></div></noscript>
+
+<!-- Enter -->
+<div id="enter" class="wrap">
+  <div class="card">
+    <h1>Trustar CBT</h1>
+    <p class="muted">Computer-based test. Get the exam code from your teacher.</p>
+    {% if resume_title %}
+    <div class="info" id="resumeBox">
+      <strong>{{ resume_name }}</strong>, you have an exam in progress: {{ resume_title }}.<br>
+      <span class="muted">Coming back counts as leaving the exam page once.</span>
+      <button class="btn full" id="resumeBtn" type="button">Continue my exam</button>
+    </div>
+    {% endif %}
+    <form id="form" autocomplete="off">
+      <label for="code">Exam code</label>
+      <input type="text" id="code" maxlength="8" inputmode="text" autocapitalize="characters" required>
+      <div id="lookup" class="info hidden"></div>
+      <label for="name">Full name</label>
+      <input type="text" id="name" maxlength="120" required>
+      <label for="adm">Admission number</label>
+      <input type="text" id="adm" maxlength="40" required>
+      <ul class="rules">
+        <li>The exam runs in full screen and is timed.</li>
+        <li><strong>Stay on this page.</strong> Switching tab or app, or leaving full screen, gives a warning.</li>
+        <li><strong>The third time, your exam is submitted</strong> with the answers you have given.</li>
+        <li>Refreshing the page counts as leaving.</li>
+        <li>You can sit this exam only once.</li>
+      </ul>
+      <div class="err" id="formErr" role="alert"></div>
+      <button class="btn full" id="startBtn" type="submit">Start exam</button>
+    </form>
+  </div>
+</div>
+
+<!-- Exam -->
+<div id="exam" class="hidden">
+  <div class="bar" id="bar">
+    <span id="who"></span>
+    <span>Time left <b id="clock">--:--</b></span>
+    <span id="warns"></span>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div class="muted" id="qnum"></div>
+      <div class="q" id="qtext"></div>
+      <div id="opts" role="radiogroup"></div>
+      <div class="save" id="save"></div>
+      <div class="nav">
+        <button class="btn ghost" id="prev" type="button">Back</button>
+        <button class="btn" id="next" type="button">Next</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <button class="btn full" id="finish" type="button">Finish and submit</button>
+      <button class="btn ghost full hidden" id="fsBtn" type="button">Tap to go full screen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Done -->
+<div id="done" class="wrap hidden"><div class="card"><h1 id="doneTitle">Submitted</h1><p id="doneText"></p></div></div>
+
+<!-- Warning -->
+<div id="warn" class="overlay hidden"><div class="box">
+  <h2 id="warnTitle"></h2><p id="warnText"></p>
+  <button class="btn" id="warnBtn" type="button">Return to exam</button>
+</div></div>
+
+<!-- Confirm -->
+<div id="confirm" class="overlay hidden"><div class="box">
+  <h2>Submit your exam?</h2><p id="confirmText"></p>
+  <button class="btn ghost" id="confirmNo" type="button">Go back</button>
+  <button class="btn" id="confirmYes" type="button">Submit</button>
+  <div class="err" id="confirmErr"></div>
+</div></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { exam: null, idx: 0, answers: {}, endAt: 0, started: false, finished: false, wasFS: false,
+            lastLeave: 0, pending: {}, timer: null, retry: null };
+  var de = document.documentElement;
+
+  function csrf() { var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function api(url, body, method) {
+    var opt = { method: method || 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() } };
+    if (opt.method !== 'GET') { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body || {}); }
+    return fetch(url, opt).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) { d._status = r.status; return d; });
+    });
+  }
+  function show(id) { ['enter', 'exam', 'done'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); }); }
+
+  /* ---------- full screen ---------- */
+  function canFS() { return !!(de.requestFullscreen || de.webkitRequestFullscreen); }
+  function inFS() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function enterFS() { try { var p = (de.requestFullscreen || de.webkitRequestFullscreen).call(de); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  function exitFS() { try { if (inFS()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+  function fsChange() {
+    var now = inFS();
+    if (S.wasFS && !now) onLeave('fullscreen');
+    S.wasFS = now;
+    $('fsBtn').classList.toggle('hidden', !(S.started && !S.finished && canFS() && !now));
+  }
+  document.addEventListener('fullscreenchange', fsChange);
+  document.addEventListener('webkitfullscreenchange', fsChange);
+  $('fsBtn').onclick = enterFS;
+
+  /* ---------- leaving the page ---------- */
+  function onLeave(kind) {
+    if (!S.started || S.finished) return;
+    var now = Date.now();
+    if (now - S.lastLeave < 1500) return;
+    S.lastLeave = now;
+    $('exam').classList.add('hidden');            // hide the questions straight away
+    api('/cbt/leave/', { kind: kind }).then(function (d) {
+      if (d.submitted) return finish(d);
+      if (d.leaves != null) { setWarns(d.leaves); showWarn(d.leaves, d.max_leaves); }
+      else { showWarn(null); }
+    }).catch(function () { showWarn(null); });
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) onLeave('hidden'); });
+  window.addEventListener('blur', function () { onLeave('blur'); });
+  window.addEventListener('popstate', function () { history.pushState(null, '', location.href); onLeave('back'); });
+  window.addEventListener('beforeunload', function (e) { if (S.started && !S.finished) { e.preventDefault(); e.returnValue = ''; } });
+
+  function showWarn(n, max) {
+    var left = (n != null) ? (max - n) : null;
+    $('warnTitle').textContent = n != null ? 'Warning ' + n + ' of ' + (max - 1) : 'You left the exam page';
+    $('warnText').textContent = n != null
+      ? 'You left the exam page. If you leave ' + left + (left === 1 ? ' more time' : ' more times') + ', your exam will be submitted automatically.'
+      : 'You left the exam page. Stay on this page until you submit.';
+    $('warn').classList.remove('hidden');
+  }
+  $('warnBtn').onclick = function () {
+    enterFS();
+    $('warn').classList.add('hidden');
+    if (!S.finished) { $('exam').classList.remove('hidden'); S.lastLeave = Date.now(); }
+  };
+  function setWarns(n) { $('warns').textContent = n ? ('Warnings ' + n + '/' + (S.exam.max_leaves - 1)) : ''; }
+
+  /* ---------- block copying and shortcuts while the exam is on ---------- */
+  function guard(e) { if (S.started && !S.finished) e.preventDefault(); }
+  ['contextmenu', 'copy', 'cut', 'paste', 'dragstart', 'selectstart'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (e.target && e.target.tagName === 'INPUT') return; guard(e); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!S.started || S.finished) return;
+    var k = (e.key || '').toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (e.key === 'F12' || e.key === 'PrintScreen' || (mod && ['c', 'v', 'x', 'a', 's', 'u', 'p', 'f'].indexOf(k) > -1) ||
+        (mod && e.shiftKey && ['i', 'j', 'c'].indexOf(k) > -1)) e.preventDefault();
+  });
+
+  /* ---------- timer ---------- */
+  function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r; }
+  function tick() {
+    var left = Math.max(0, Math.round((S.endAt - Date.now()) / 1000));
+    $('clock').textContent = fmt(left);
+    $('bar').classList.toggle('low', left <= 120);
+    if (left <= 0 && !S.finished) submitNow();
+  }
+  function sync(remaining) { if (remaining != null) S.endAt = Date.now() + remaining * 1000; }
+
+  /* ---------- rendering ---------- */
+  function render() {
+    var qs = S.exam.questions, q = qs[S.idx];
+    $('qnum').textContent = 'Question ' + (S.idx + 1) + ' of ' + qs.length;
+    $('qtext').textContent = q.text;
+    var box = $('opts'); box.textContent = '';
+    q.options.forEach(function (o) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt' + (S.answers[q.id] === o.key ? ' sel' : '');
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', S.answers[q.id] === o.key ? 'true' : 'false');
+      var k = document.createElement('span'); k.className = 'k'; k.textContent = o.key;
+      var t = document.createElement('span'); t.textContent = o.text;
+      b.appendChild(k); b.appendChild(t);
+      b.onclick = function () { choose(q.id, o.key); };
+      box.appendChild(b);
+    });
+    $('prev').disabled = S.idx === 0;
+    $('next').disabled = S.idx === qs.length - 1;
+    var g = $('grid'); g.textContent = '';
+    qs.forEach(function (x, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1;
+      b.className = (S.answers[x.id] ? 'done ' : '') + (i === S.idx ? 'cur' : '');
+      b.onclick = function () { S.idx = i; render(); };
+      g.appendChild(b);
+    });
+  }
+  $('prev').onclick = function () { if (S.idx > 0) { S.idx--; render(); } };
+  $('next').onclick = function () { if (S.idx < S.exam.questions.length - 1) { S.idx++; render(); } };
+
+  /* ---------- answers (saved as you go, retried if the network drops) ---------- */
+  function choose(qid, key) { S.answers[qid] = key; S.pending[qid] = key; render(); flush(); }
+  function flush() {
+    var ids = Object.keys(S.pending);
+    if (!ids.length) { $('save').textContent = 'Saved'; return; }
+    $('save').textContent = 'Saving...';
+    ids.forEach(function (qid) {
+      var key = S.pending[qid];
+      api('/cbt/answer/', { question: Number(qid), option: key }).then(function (d) {
+        if (d.submitted) return finish(d);
+        if (d.saved) { if (S.pending[qid] === key) delete S.pending[qid]; sync(d.remaining); $('save').textContent = Object.keys(S.pending).length ? 'Saving...' : 'Saved'; }
+      }).catch(function () { $('save').textContent = 'No internet. Will keep trying.'; });
+    });
+  }
+
+  /* ---------- submit ---------- */
+  $('finish').onclick = function () {
+    var total = S.exam.questions.length, done = Object.keys(S.answers).length;
+    $('confirmText').textContent = 'You answered ' + done + ' of ' + total + ' questions.' + (done < total ? ' Unanswered questions score zero.' : '');
+    $('confirmErr').textContent = ''; $('confirm').classList.remove('hidden');
+  };
+  $('confirmNo').onclick = function () { $('confirm').classList.add('hidden'); };
+  $('confirmYes').onclick = submitNow;
+  function submitNow() {
+    if (S.finished) return;
+    api('/cbt/submit/', { answers: S.answers }).then(function (d) {
+      if (d.submitted) finish(d); else $('confirmErr').textContent = d.error || 'Could not submit. Try again.';
+    }).catch(function () { $('confirmErr').textContent = 'No internet. Your answers are kept; try again.'; });
+  }
+  function finish(d) {
+    S.finished = true; clearInterval(S.timer); clearInterval(S.retry); exitFS();
+    $('warn').classList.add('hidden'); $('confirm').classList.add('hidden');
+    var msg = { submitted: ['Submitted', 'Your exam has been submitted. Thank you. You can close this page.'],
+                auto_submitted: ['Exam submitted', 'Your exam was submitted because you left the exam page too many times. You can close this page.'],
+                timed_out: ['Time is up', 'Your exam was submitted when the time ended. You can close this page.'] }[d.status] || ['Submitted', 'Your exam has been submitted.'];
+    $('doneTitle').textContent = msg[0]; $('doneText').textContent = msg[1];
+    show('done');
+  }
+
+  /* ---------- starting and resuming ---------- */
+  function begin(d) {
+    S.exam = d; S.answers = d.answers || {}; S.started = true; S.finished = false;
+    var first = 0; d.questions.some(function (q, i) { if (!S.answers[q.id]) { first = i; return true; } return false; });
+    S.idx = first; sync(d.remaining);
+    $('who').textContent = d.student; setWarns(d.leaves);
+    show('exam'); render(); tick();
+    S.timer = setInterval(tick, 1000);
+    S.retry = setInterval(function () { if (Object.keys(S.pending).length) flush(); }, 5000);
+    history.pushState(null, '', location.href);
+    setTimeout(function () { S.wasFS = inFS(); fsChange(); }, 400);
+  }
+
+  var timerLookup;
+  $('code').addEventListener('input', function () {
+    var c = this.value.trim().toUpperCase(); this.value = c; clearTimeout(timerLookup);
+    var box = $('lookup'); box.classList.add('hidden'); $('formErr').textContent = '';
+    if (c.length !== 6) return;
+    timerLookup = setTimeout(function () {
+      api('/cbt/lookup/?code=' + encodeURIComponent(c), null, 'GET').then(function (d) {
+        if (d.error) { $('formErr').textContent = d.error; return; }
+        box.textContent = d.title + ' · ' + d.class_level + ' · ' + d.term + ' · ' + d.questions + ' questions · ' + d.minutes + ' minutes' + (d.open ? '' : ' (not open yet)');
+        box.classList.remove('hidden');
+      });
+    }, 300);
+  });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = $('startBtn'); $('formErr').textContent = '';
+    enterFS();                                   // must happen inside this click
+    btn.disabled = true; btn.textContent = 'Starting...';
+    api('/cbt/start/', { code: $('code').value, name: $('name').value, admission_no: $('adm').value }).then(function (d) {
+      btn.disabled = false; btn.textContent = 'Start exam';
+      if (d.error) { exitFS(); $('formErr').textContent = d.error; return; }
+      begin(d);
+    }).catch(function () { btn.disabled = false; btn.textContent = 'Start exam'; exitFS(); $('formErr').textContent = 'No internet. Check your connection and try again.'; });
+  });
+
+  var rb = $('resumeBtn');
+  if (rb) rb.onclick = function () {
+    enterFS(); rb.disabled = true;
+    api('/cbt/resume/').then(function (d) {
+      if (d.submitted) return finish(d);
+      if (d.error) { rb.disabled = false; exitFS(); $('formErr').textContent = d.error; return; }
+      begin(d);
+    }).catch(function () { rb.disabled = false; exitFS(); $('formErr').textContent = 'No internet. Try again.'; });
+  };
+})();
+</script>
+</body>
+</html>
